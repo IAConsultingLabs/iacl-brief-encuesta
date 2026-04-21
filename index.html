@@ -104,9 +104,13 @@ textarea::placeholder,input::placeholder{color:var(--border)}
   border-radius:8px;padding:8px 14px;font-family:var(--font-mono);font-size:12px;color:var(--dt);margin-bottom:32px}
 
 /* Pantalla final */
-.final-icon{font-size:48px;margin-bottom:20px}
-.final-title{font-family:var(--font-head);font-size:clamp(26px,4vw,38px);font-weight:800;color:var(--dp);margin-bottom:12px;letter-spacing:-.02em}
-.final-sub{font-size:14px;color:var(--ds);line-height:1.6;margin-bottom:28px;max-width:480px}
+.slide-final{overflow-y:auto;justify-content:flex-start;padding-top:100px;padding-bottom:48px}
+.final-icon{font-size:36px;margin-bottom:10px}
+.final-title{font-family:var(--font-head);font-size:clamp(22px,3.5vw,32px);font-weight:800;color:var(--dp);margin-bottom:8px;letter-spacing:-.02em}
+.final-sub{font-size:13px;color:var(--ds);line-height:1.5;margin-bottom:20px;max-width:480px}
+.final-send{width:100%;padding:14px 28px;font-size:15px;justify-content:center;margin-bottom:8px}
+.final-secondary{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:24px}
+.sum-section-title{font-family:var(--font-mono);font-size:9px;color:var(--dt);text-transform:uppercase;letter-spacing:.15em;margin-bottom:10px;text-align:left}
 .sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin-bottom:20px;width:100%;max-width:640px}
 @media(max-width:560px){.sum-grid{grid-template-columns:1fr}}
 .sum-card{background:var(--darkS);border:1px solid var(--border);border-radius:10px;padding:12px 16px;min-width:0}
@@ -290,7 +294,7 @@ function render() {
   container.innerHTML = '';
   QUESTIONS.forEach((q, i) => {
     const div = document.createElement('div');
-    div.className = 'slide' + (i === current ? ' active' : '');
+    div.className = 'slide' + (i === current ? ' active' : '') + (q.type === 'final' ? ' slide-final' : '');
     div.id = 'slide-' + i;
     div.innerHTML = buildSlide(q, i);
     container.appendChild(div);
@@ -428,19 +432,17 @@ function buildMulti(q, idx) {
 
 function buildFinal() {
   const sum = buildSummary();
-  return `<div class="q-wrap" id="final-wrap" style="text-align:center;max-width:600px">
+  return `<div class="q-wrap" id="final-wrap" style="text-align:center;max-width:640px">
     <div class="final-icon">✓</div>
     <h2 class="final-title">Brief completado.</h2>
-    <p class="final-sub">Revisa el resumen y pulsa <em>Enviar</em> — lo recibiremos al instante en nuestra hoja de seguimiento.</p>
-    <div id="summary-box">${sum}</div>
-    <div class="final-actions">
-      <button class="btn-next" id="btn-submit" onclick="submitForm()"
-        style="padding:14px 28px;font-size:15px;width:100%;justify-content:center;margin-bottom:6px">
-        Enviar respuestas →
-      </button>
-      <button class="btn-copy" onclick="copySum()">📋 Copiar</button>
-      <button class="btn-dl" onclick="download()">⬇ Descargar Excel</button>
+    <p class="final-sub">Revisa el resumen y pulsa <em>Enviar</em> cuando estés listo.</p>
+    <button class="btn-next final-send" id="btn-submit" onclick="submitForm()">Enviar respuestas →</button>
+    <div class="final-secondary">
+      <button class="btn-copy" onclick="copySum()">📋 Copiar texto</button>
+      <button class="btn-dl" onclick="download()">⬇ Excel</button>
     </div>
+    <div class="sum-section-title">— Resumen de respuestas —</div>
+    <div id="summary-box">${sum}</div>
   </div>`;
 }
 
@@ -661,12 +663,12 @@ function showSuccess() {
   wrap.innerHTML = `
     <div class="success-icon">🎉</div>
     <h2 class="success-title">¡Enviado correctamente!</h2>
-    <p class="success-sub">Hemos recibido tu brief y nos pondremos en contacto contigo pronto.<br><br>
+    <p class="success-sub">Hemos recibido tu brief y nos pondremos en contacto contigo pronto.<br>
       Respuesta registrada para: <strong style="color:var(--pale)">${answers.email || '—'}</strong>
     </p>
-    <div class="final-actions">
-      <button class="btn-copy" onclick="copySum()">📋 Guardar copia de texto</button>
-      <button class="btn-dl" onclick="download()">⬇ Descargar Excel</button>
+    <div class="final-secondary" style="margin-bottom:0">
+      <button class="btn-copy" onclick="copySum()">📋 Guardar copia</button>
+      <button class="btn-dl" onclick="download()">⬇ Excel</button>
     </div>`;
 }
 
