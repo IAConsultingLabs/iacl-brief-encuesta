@@ -107,9 +107,14 @@ textarea::placeholder,input::placeholder{color:var(--border)}
 .final-icon{font-size:48px;margin-bottom:20px}
 .final-title{font-family:var(--font-head);font-size:clamp(26px,4vw,38px);font-weight:800;color:var(--dp);margin-bottom:12px;letter-spacing:-.02em}
 .final-sub{font-size:14px;color:var(--ds);line-height:1.6;margin-bottom:28px;max-width:480px}
-.summary-box{width:100%;max-width:600px;background:var(--darkE);border:1px solid var(--border);
-  border-radius:12px;padding:20px;max-height:200px;overflow-y:auto;font-family:var(--font-mono);
-  font-size:11px;color:var(--ds);line-height:1.7;margin-bottom:20px;white-space:pre-wrap;text-align:left}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin-bottom:20px;width:100%;max-width:640px}
+@media(max-width:560px){.sum-grid{grid-template-columns:1fr}}
+.sum-card{background:var(--darkS);border:1px solid var(--border);border-radius:10px;padding:12px 16px;min-width:0}
+.sum-card.wide{grid-column:1/-1}
+.sum-label{font-family:var(--font-mono);font-size:9px;color:var(--cyan);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.sum-val{font-size:13px;color:var(--dp);line-height:1.5;word-break:break-word}
+.sum-chip-wrap{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.sum-chip{background:rgba(56,182,255,.12);border:1px solid rgba(56,182,255,.25);color:var(--cyan);border-radius:20px;padding:3px 10px;font-size:11px;font-family:var(--font-mono);letter-spacing:.05em}
 .final-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .btn-copy{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:13px 24px;
   font-family:var(--font-head);font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
@@ -147,7 +152,7 @@ textarea::placeholder,input::placeholder{color:var(--border)}
   .btn-skip{width:100%;text-align:center}
   .final-actions{flex-direction:column;align-items:stretch}
   .btn-copy,.btn-dl,.btn-email{width:100%;text-align:center}
-  .summary-box{font-size:10px;max-height:160px}
+  .sum-grid{grid-template-columns:1fr}
   .inline-fields{grid-template-columns:1fr}
 }
 </style>
@@ -403,7 +408,7 @@ function buildMulti(q, idx) {
   const letters = 'ABCDEFGHIJ';
   const optsHTML = q.options.map((opt, i) => {
     const sel = (answers[q.id]||[]).includes(opt) ? ' selected' : '';
-    return `<label class="opt-label${sel}" onclick="toggleMulti(this,'${q.id}','${opt.replace(/'/g,"\'")}')">
+    return `<label class="opt-label${sel}" onclick="event.preventDefault();toggleMulti(this,'${q.id}','${opt.replace(/'/g,"\\'")}')">
       <span class="opt-key">${letters[i]}</span>${opt}
       <input type="checkbox" name="${q.id}" value="${opt}" ${sel?'checked':''}>
     </label>`;
@@ -427,7 +432,7 @@ function buildFinal() {
     <div class="final-icon">✓</div>
     <h2 class="final-title">Brief completado.</h2>
     <p class="final-sub">Revisa el resumen y pulsa <em>Enviar</em> — lo recibiremos al instante en nuestra hoja de seguimiento.</p>
-    <div class="summary-box" id="summary-box">${sum}</div>
+    <div id="summary-box">${sum}</div>
     <div class="final-actions">
       <button class="btn-next" id="btn-submit" onclick="submitForm()"
         style="padding:14px 28px;font-size:15px;width:100%;justify-content:center;margin-bottom:6px">
@@ -440,29 +445,44 @@ function buildFinal() {
 }
 
 function buildSummary() {
-  const map = {
-    nombre:'00 · Nombre',
-    email:'00 · Email',
-    empresa:'01 · Tu empresa',
-    proceso:'02 · El proceso',
-    frecuencia:'   · Frecuencia',
-    personas:'   · Personas',
-    tiempo:'   · Tiempo',
-    dolor:'03 · El dolor',
-    herramientas:'04 · Herramientas',
-    resultado:'05 · Resultado esperado',
-    restricciones:'06 · Restricciones',
-    presupuesto:'07 · Presupuesto',
-    timing:'08 · Timing',
-    decision:'09 · Decisión',
-    extra:'10 · Notas adicionales',
-  };
+  const fields = [
+    {key:'nombre',       label:'Contacto',            wide:false},
+    {key:'email',        label:'Email',               wide:false},
+    {key:'empresa',      label:'01 · Tu empresa',     wide:true},
+    {key:'proceso',      label:'02 · El proceso',     wide:true},
+    {key:'frecuencia',   label:'· Frecuencia',         wide:false},
+    {key:'personas',     label:'· Personas',           wide:false},
+    {key:'tiempo',       label:'· Tiempo / ejecución', wide:false},
+    {key:'dolor',        label:'03 · El dolor',        wide:true},
+    {key:'herramientas', label:'04 · Herramientas',    wide:true},
+    {key:'resultado',    label:'05 · Resultado',       wide:true},
+    {key:'restricciones',label:'06 · Restricciones',   wide:true},
+    {key:'presupuesto',  label:'07 · Presupuesto',     wide:false},
+    {key:'timing',       label:'08 · Timing',          wide:false},
+    {key:'decision',     label:'09 · Decisión',        wide:true},
+    {key:'extra',        label:'10 · Notas',           wide:true},
+  ];
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const cards = fields
+    .filter(f => { const v = answers[f.key]; return v && (!Array.isArray(v) || v.length); })
+    .map(f => {
+      const val = answers[f.key];
+      const valHTML = Array.isArray(val)
+        ? `<div class="sum-chip-wrap">${val.map(v=>`<span class="sum-chip">${esc(v)}</span>`).join('')}</div>`
+        : `<div class="sum-val">${esc(val)}</div>`;
+      return `<div class="sum-card${f.wide?' wide':''}"><div class="sum-label">${f.label}</div>${valHTML}</div>`;
+    }).join('');
+  return `<div class="sum-grid">${cards}</div>`;
+}
+
+function buildSummaryText() {
+  const map = {nombre:'Nombre',email:'Email',empresa:'01 · Tu empresa',proceso:'02 · El proceso',frecuencia:'Frecuencia',personas:'Personas',tiempo:'Tiempo',dolor:'03 · El dolor',herramientas:'04 · Herramientas',resultado:'05 · Resultado',restricciones:'06 · Restricciones',presupuesto:'07 · Presupuesto',timing:'08 · Timing',decision:'09 · Decisión',extra:'10 · Notas'};
   let lines = ['BRIEF DE PROYECTO · IA Consulting Labs', '='.repeat(48), ''];
-  for (const [key, label] of Object.entries(map)) {
-    const val = answers[key];
-    if (!val || (Array.isArray(val) && !val.length)) continue;
+  for (const [k, label] of Object.entries(map)) {
+    const v = answers[k];
+    if (!v || (Array.isArray(v) && !v.length)) continue;
     lines.push(label.toUpperCase());
-    lines.push(Array.isArray(val) ? val.join(', ') : val);
+    lines.push(Array.isArray(v) ? v.join(', ') : v);
     lines.push('');
   }
   lines.push('-'.repeat(48));
@@ -571,8 +591,7 @@ function animate(from, to, dir) {
 }
 
 function copySum() {
-  const text = document.getElementById('summary-box').textContent;
-  navigator.clipboard.writeText(text).then(() => showToast('✓ Copiado al portapapeles'));
+  navigator.clipboard.writeText(buildSummaryText()).then(() => showToast('✓ Copiado al portapapeles'));
 }
 
 function download() {
